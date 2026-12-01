@@ -1,0 +1,9 @@
+# Minimal config; run `supabase init` locally if you want the full generated file.
+project_id = "concertapp"
+
+[functions.api]
+verify_jwt = true
+
+# Called by pg_cron with a shared secret instead of a user JWT.
+[functions.notify-followed]
+verify_jwt = false
