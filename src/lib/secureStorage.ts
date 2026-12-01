@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 
 /**
@@ -12,7 +13,7 @@ async function count(key: string): Promise<number> {
   return Number.isFinite(n) ? n : 0;
 }
 
-export const secureStorage = {
+const native = {
   async getItem(key: string): Promise<string | null> {
     const n = await count(key);
     if (n === 0) return null;
@@ -25,7 +26,7 @@ export const secureStorage = {
     return parts.join("");
   },
   async setItem(key: string, value: string): Promise<void> {
-    await secureStorage.removeItem(key);
+    await native.removeItem(key);
     const chunks = value.match(new RegExp(`[\\s\\S]{1,${CHUNK}}`, "g")) ?? [""];
     await SecureStore.setItemAsync(`${key}.n`, String(chunks.length));
     for (let i = 0; i < chunks.length; i++) await SecureStore.setItemAsync(`${key}.${i}`, chunks[i]);
@@ -36,3 +37,12 @@ export const secureStorage = {
     await SecureStore.deleteItemAsync(`${key}.n`);
   },
 };
+
+// Web preview: SecureStore does not exist in browsers, so the session lives in localStorage there.
+const web = {
+  getItem: async (key: string) => (typeof localStorage === "undefined" ? null : localStorage.getItem(key)),
+  setItem: async (key: string, value: string) => void (typeof localStorage !== "undefined" && localStorage.setItem(key, value)),
+  removeItem: async (key: string) => void (typeof localStorage !== "undefined" && localStorage.removeItem(key)),
+};
+
+export const secureStorage = Platform.OS === "web" ? web : native;

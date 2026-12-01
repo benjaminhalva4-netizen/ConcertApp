@@ -5,17 +5,20 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
-    "android": "expo run:android",
-    "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "test": "jest",
     "align": "expo install --fix",
-    "doctor": "expo-doctor"
+    "doctor": "expo-doctor",
+    "web": "expo start --web",
+    "web:build": "expo export --platform web --output-dir dist",
+    "desktop:dev": "npm run web:build && electron desktop/main.cjs",
+    "desktop:dist": "npm run web:build && electron-builder --win nsis"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "*",
     "@expo-google-fonts/sora": "*",
+    "@expo/metro-runtime": "*",
     "@expo/vector-icons": "*",
     "@react-native-async-storage/async-storage": "*",
     "@react-native-community/datetimepicker": "*",
@@ -42,12 +45,14 @@
     "expo-splash-screen": "*",
     "expo-status-bar": "*",
     "expo-web-browser": "*",
-    "react": "*",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-native": "*",
     "react-native-maps": "*",
     "react-native-safe-area-context": "*",
     "react-native-screens": "*",
-    "react-native-url-polyfill": "^2.0.0"
+    "react-native-url-polyfill": "^2.0.0",
+    "react-native-web": "^0.21.4"
   },
   "devDependencies": {
     "@types/jest": "^29.5.0",
@@ -56,10 +61,50 @@
     "eslint-config-expo": "*",
     "jest": "*",
     "jest-expo": "*",
-    "typescript": "*"
+    "typescript": "*",
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12"
   },
   "jest": {
     "preset": "jest-expo",
-    "testMatch": ["<rootDir>/__tests__/**/*.test.ts"]
+    "testMatch": [
+      "<rootDir>/__tests__/**/*.test.ts"
+    ]
+  },
+  "build": {
+    "appId": "com.concertapp.desktop",
+    "productName": "Concert App",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**/*",
+      "dist/**/*",
+      "package.json",
+      "assets/app.ico"
+    ],
+    "extraMetadata": {
+      "main": "desktop/main.cjs"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Concert-App-Setup-${version}-${arch}.${ext}",
+      "icon": "assets/app.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Concert App"
+    }
   }
 }

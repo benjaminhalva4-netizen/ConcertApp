@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
@@ -16,7 +16,9 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function Shell() {
   const { ready } = usePrefs();
-  const [fontsLoaded] = useFonts({ Sora_600SemiBold, Sora_700Bold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
+  const [fontsLoadedRaw, fontError] = useFonts({ Sora_600SemiBold, Sora_700Bold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
+  // If a font fails to load, still show the app (with system fonts) instead of a blank screen.
+  const fontsLoaded = fontsLoadedRaw || Boolean(fontError);
 
   useEffect(() => {
     if (ready && fontsLoaded) SplashScreen.hideAsync().catch(() => undefined);
@@ -24,6 +26,7 @@ function Shell() {
 
   // Tapping a notification opens the concert it is about.
   useEffect(() => {
+    if (Platform.OS === "web") return;
     const sub = Notifications.addNotificationResponseReceivedListener((r) => {
       const id = (r.notification.request.content.data as { eventId?: string } | undefined)?.eventId;
       if (id) router.push({ pathname: "/event/[id]", params: { id } });

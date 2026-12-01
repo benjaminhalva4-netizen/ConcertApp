@@ -8,7 +8,7 @@ export function Screen({ children }: { children: ReactNode }) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScreenBackground />
-      {children}
+      <View style={{ flex: 1, width: "100%", maxWidth: 1000, alignSelf: "center" }}>{children}</View>
     </View>
   );
 }

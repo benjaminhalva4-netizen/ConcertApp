@@ -7,7 +7,9 @@ import { reminderDate } from "./dates";
 import { supabase } from "./supabase";
 import { KEYS, getJSON, setJSON } from "./storage";
 
-Notifications.setNotificationHandler({
+const isWeb = Platform.OS === "web";
+
+if (!isWeb) Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
     shouldShowList: true,
@@ -19,12 +21,14 @@ Notifications.setNotificationHandler({
 export type Permission = "granted" | "denied" | "undetermined";
 
 export async function getPermission(): Promise<Permission> {
+  if (isWeb) return "denied";
   const p = await Notifications.getPermissionsAsync();
   return p.granted ? "granted" : p.canAskAgain ? "undetermined" : "denied";
 }
 
 /** Only call this from an explicit user action (a settings toggle). */
 export async function requestPermission(): Promise<Permission> {
+  if (isWeb) return "denied";
   await ensureChannel();
   const p = await Notifications.requestPermissionsAsync();
   return p.granted ? "granted" : p.canAskAgain ? "undetermined" : "denied";
@@ -43,7 +47,7 @@ export type PushResult = { ok: true; token: string } | { ok: false; reason: "not
 
 /** Registers this device for remote pushes (signed-in users only: tokens are stored per user). */
 export async function registerForPush(userId: string): Promise<PushResult> {
-  if (!Device.isDevice) return { ok: false, reason: "not_device" };
+  if (isWeb || !Device.isDevice) return { ok: false, reason: "not_device" };
   const projectId =
     (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ??
     Constants.easConfig?.projectId;

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Alert, Linking, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
+import { Linking, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import Constants from "expo-constants";
 import { router } from "expo-router";
@@ -16,6 +16,7 @@ import { usePrefs } from "@/providers/PreferencesProvider";
 import { ACCENTS, colors, fonts } from "@/theme";
 import { withAlpha } from "@/lib/color";
 import { api } from "@/lib/api";
+import { showAlert } from "@/lib/dialog";
 import { initials } from "@/lib/format";
 import { registerForPush, requestPermission, unregisterPush } from "@/lib/notifications";
 import { BRAND } from "@/constants/brand";
@@ -63,17 +64,17 @@ export default function ProfileScreen() {
       // Permission is requested here, from an explicit action, never on app start.
       const perm = await requestPermission();
       if (perm !== "granted") {
-        Alert.alert(t("notif.deniedTitle"), t("notif.deniedBody"), [{ text: t("common.cancel"), style: "cancel" }, { text: t("notif.openSettings"), onPress: () => Linking.openSettings() }]);
+        showAlert(t("notif.deniedTitle"), t("notif.deniedBody"), [{ text: t("common.cancel"), style: "cancel" }, { text: t("notif.openSettings"), onPress: () => Linking.openSettings() }]);
         return;
       }
       if (key !== "notifyReminders") {
         if (!user) {
-          Alert.alert(t("notif.signInTitle"), t("notif.signInBody"), [{ text: t("common.cancel"), style: "cancel" }, { text: t("auth.signIn"), onPress: () => router.push("/auth") }]);
+          showAlert(t("notif.signInTitle"), t("notif.signInBody"), [{ text: t("common.cancel"), style: "cancel" }, { text: t("auth.signIn"), onPress: () => router.push("/auth") }]);
           return;
         }
         const r = await registerForPush(user.id);
         if (!r.ok) {
-          Alert.alert(t("notif.pushUnavailableTitle"), t(r.reason === "not_device" ? "notif.pushNotDevice" : r.reason === "no_project_id" ? "notif.pushNoProject" : "notif.pushError"));
+          showAlert(t("notif.pushUnavailableTitle"), t(r.reason === "not_device" ? "notif.pushNotDevice" : r.reason === "no_project_id" ? "notif.pushNoProject" : "notif.pushError"));
           return;
         }
       }
@@ -89,18 +90,18 @@ export default function ProfileScreen() {
     setBusy(true);
     const err = await pickAndUploadAvatar();
     setBusy(false);
-    if (err) Alert.alert(t("common.error"), err);
+    if (err) showAlert(t("common.error"), err);
   };
 
   const saveName = async () => {
     if (name === undefined) return;
     const err = await updateDisplayName(name);
-    if (err) Alert.alert(t("common.error"), err);
+    if (err) showAlert(t("common.error"), err);
     else setName(undefined);
   };
 
   const confirmDelete = () =>
-    Alert.alert(t("profile.deleteTitle"), t("profile.deleteBody"), [
+    showAlert(t("profile.deleteTitle"), t("profile.deleteBody"), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("profile.deleteConfirm"),
@@ -110,7 +111,7 @@ export default function ProfileScreen() {
             await api.deleteAccount();
             await signOut();
           } catch (e) {
-            Alert.alert(t("common.error"), e instanceof Error ? e.message : t("err.generic"));
+            showAlert(t("common.error"), e instanceof Error ? e.message : t("err.generic"));
           }
         },
       },

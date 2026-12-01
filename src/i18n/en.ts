@@ -27,6 +27,7 @@ export const en = {
   "explore.emptyTitle": "No concerts found", "explore.emptyMessage": "Try a different date range, genre or location.",
   "continent.Europe": "Europe", "continent.North America": "North America", "continent.South America": "South America", "continent.Asia": "Asia", "continent.Oceania": "Oceania", "continent.Africa": "Africa",
   "map.emptyTitle": "Nothing to show on the map", "map.empty": "None of these concerts have a venue location.",
+  "map.webTitle": "Map is in the mobile app", "map.web": "The map view runs in the Android and iOS apps. Use the list view in the browser.",
   "map.needsKeyTitle": "Map needs a key", "map.needsKey": "Set GOOGLE_MAPS_API_KEY for the build to enable the Android map (see README).",
 
   "filters.title": "Filters", "filters.reset": "Reset", "filters.apply": "Apply filters", "filters.any": "Any", "filters.clearAll": "Clear all", "filters.remove": "Remove filter",

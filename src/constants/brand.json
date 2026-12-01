@@ -1,0 +1,8 @@
+{
+  "name": "ConcertApp",
+  "slug": "concertapp",
+  "scheme": "concertapp",
+  "tagline": "Find your next live show",
+  "androidPackage": "com.example.concertapp",
+  "iosBundleId": "com.example.concertapp"
+}

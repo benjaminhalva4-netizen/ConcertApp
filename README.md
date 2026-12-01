@@ -1,10 +1,10 @@
 # ConcertApp (working name)
 
-Global concert discovery for Android and iOS: discover shows worldwide, filter by country / city / date / genre / artist / venue, save favorites, follow artists, read music news and open **official** ticket links.
+Global concert discovery for web browsers and Windows desktop: discover shows worldwide, filter by country / city / date / genre / artist / venue, save favorites, follow artists, read music news and open **official** ticket links.
 
-> **The name is a placeholder.** Change it in one place: `src/constants/brand.ts` (name, slug, scheme, bundle ids). `app.config.ts` and every screen read from it.
+> **The name is a placeholder.** Change it in one place: `src/constants/brand.json` (name, slug, scheme, bundle ids). `app.config.ts` and every screen read from it.
 
-Stack: React Native + Expo (Expo Router) · TypeScript · Supabase (auth, Postgres + RLS, Edge Functions) · TanStack Query · Expo Notifications · EAS Build · GitHub Actions.
+Stack: React Native Web + Expo Router · TypeScript · Supabase (auth, Postgres + RLS, Edge Functions) · TanStack Query · Electron · electron-builder · GitHub Actions.
 
 ---
 
@@ -17,7 +17,7 @@ Stack: React Native + Expo (Expo Router) · TypeScript · Supabase (auth, Postgr
 | Pure logic (date ranges, reminders, price formatting, filter→query) | Run and passing in Node. Jest tests live in `__tests__/`. |
 | `npm install`, `tsc` against real types, `expo lint`, `jest`, running the app | **Not run yet.** The environment this was written in had no network access. CI runs them on your first push. |
 | Edge Functions deployed and calls to Ticketmaster / Bandsintown / JamBase / RSS feeds | **Not run yet.** Needs your keys. Field mappings follow each provider's documented response; JamBase's access is per contract, so verify its mapping (`supabase/functions/_shared/jambase.ts`). |
-| EAS builds (APK / AAB / iOS) | **Not run yet.** They need your Expo account and token. |
+| Web export and Windows installer | **Not run yet in this environment.** GitHub Actions builds these on hosted runners. |
 
 Expect to fix small things on the first CI run (typing differences against the installed SDK, lint rules). Nothing here claims a successful build.
 
@@ -53,7 +53,7 @@ supabase/
   migrations/             Tables + Row Level Security + avatars bucket
   functions/api/          Server-side gateway to Ticketmaster, Bandsintown, JamBase, Wikipedia, RSS
   functions/notify-followed/   Scheduled push notifications for followed artists
-.github/workflows/        ci.yml · build-android.yml · build-ios.yml
+.github/workflows/        ci.yml · build-pc.yml
 ```
 
 ### How data flows (and why keys are safe)
@@ -71,14 +71,19 @@ Some labels are heuristics, documented in code: *Trending* = headliners of the h
 
 ## 3. Run locally
 
-Requirements: Node 22, an Android phone/emulator or iPhone/simulator.
+Requirements: Node.js 22 and npm. No phone, emulator, Apple account or Expo token is required for the PC targets.
 
 ```bash
-npm install && npx expo install --fix
-cp .env.example .env            # fill in the Supabase URL + anon key (section 4)
-npx expo run:android            # or: npx expo run:ios   (development build)
+npm install
+npx expo install --fix
+cp .env.example .env            # add Supabase URL + anon key (section 4)
+npm run web                     # browser development server
+npm run web:build               # production web export to dist/
+npm run desktop:dev             # build web app and open Electron desktop shell
+npm run desktop:dist            # create Windows installer (run on Windows)
 ```
-Expo Go is not used: this app relies on native modules (maps, notifications), so run a development build (`expo run:*`) or an EAS `development` profile build.
+
+The browser build uses React Native Web. The Windows app packages that same exported web app in Electron, so both targets share the same screens and data logic. Native-only features (for example Expo push notifications and the native map view) are not available in the PC builds; the web map currently displays its explanatory empty state.
 
 Checks: `npm run typecheck` · `npm run lint` · `npm test`
 
@@ -118,7 +123,7 @@ Guests can use the whole app without an account; favorites then live on the devi
 | `NEWS_FEEDS` | Optional | Comma-separated RSS URLs. Defaults: Pitchfork, NME, Consequence, Stereogum, Billboard, Rolling Stone (feed URLs can change; override if one stops working). |
 | `CRON_SECRET` | For push alerts | Any long random string. |
 
-The Android map needs a **Google Maps SDK for Android** key (`GOOGLE_MAPS_API_KEY`, build-time; iOS uses Apple Maps). Without it the Map toggle shows an explanatory message instead of a broken map.
+The existing native map integration is mobile-only. The PC/web build currently shows an explanatory map state rather than a broken map.
 
 Check what the server sees: call the `status` action of the `api` function (it only reports configured / not configured, never the keys).
 
@@ -126,67 +131,54 @@ Check what the server sees: call the `status` action of the `api` function (it o
 
 ## 6. Notifications
 
-- Permission is requested only when you flip a switch in **Profile → Notifications**.
-- **Concert reminders**: local notifications the evening before each saved concert (works for guests, no server).
-- **Followed artists / tour alerts**: remote push through Expo. Needs an account, a real device and an EAS project id (section 7). The `notify-followed` function checks followed artists for *new* concerts and pushes only genuine new ones (the first run per artist just records what exists). Schedule it with `supabase/cron.example.sql`.
+- The current reminder and remote-push implementations use Expo native notification APIs and are not active in the web or Windows desktop builds.
+- The Supabase `notify-followed` Edge Function is retained in the repository for a future supported notification client; it is not part of the PC build pipeline.
 
 ---
 
-## 7. GitHub + automated builds
+## 7. GitHub + automated PC builds
 
-### One-time Expo setup
-```bash
-npm i -g eas-cli && eas login
-eas init                       # prints your EAS project id
-```
-Paste the id into `app.config.ts` (`EAS_PROJECT_ID`). It is not a secret.
-
-Then, in the Expo dashboard (**Project → Environment variables**), add for both `preview` and `production`:
-`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (visibility *Plain text*), and optionally `GOOGLE_MAPS_API_KEY`. Cloud builds read them from here, not from GitHub.
-
-Create a token at <https://expo.dev/settings/access-tokens>.
+No Expo account, EAS project, Apple account, Android SDK or `EXPO_TOKEN` is needed for these targets.
 
 ### Upload to GitHub
+
 ```bash
-git init && git add . && git commit -m "Initial commit"
+git init && git add . && git commit -m "Initial PC app setup"
 git branch -M main
 git remote add origin https://github.com/YOUR-USER/YOUR-REPO.git
 git push -u origin main
 ```
-`.env` and `supabase/.env` are git-ignored. Never commit them.
 
-### GitHub Secrets (repo → Settings → Secrets and variables → Actions)
-| Secret | Purpose |
+`.env` and `supabase/.env` are git-ignored. Never commit secrets.
+
+### Optional GitHub Actions variables
+
+In **Repository → Settings → Secrets and variables → Actions → Variables**, add:
+
+| Variable | Value |
 | --- | --- |
-| `EXPO_TOKEN` | **Required** for every build workflow. |
+| `EXPO_PUBLIC_SUPABASE_URL` | Your Supabase project URL |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Your Supabase anon/public key |
 
-That's the only secret the workflows need. Provider keys stay in Supabase; public app values stay in EAS.
+These are public client-side values, not service-role credentials. If omitted, the app still builds but backend-powered features show the app's setup-needed state. Provider API keys remain server-side Supabase secrets (section 5).
 
-### Workflows
-- **CI** (`ci.yml`): on every push/PR: install, type check, lint, tests.
-- **Build Android** (`build-android.yml`): *Actions → Build Android → Run workflow* → choose `apk`, `aab` or `both`. Pushing a tag like `v1.0.0` builds both. It runs the checks, builds on EAS, downloads the result and attaches it as a workflow artifact (`android-apk`, `android-aab`).
-- **Build iOS** (`build-ios.yml`): manual only, see below.
+### Workflows and downloads
 
-### Download and install the APK
-1. Open the finished run under **Actions**, scroll to **Artifacts**, download `android-apk` (a zip), unzip.
-2. Copy `app-preview.apk` to the phone, open it, and allow "Install unknown apps" for your file manager/browser when asked.
+- **PC app checks** (`ci.yml`): runs type checking, lint and tests on pushes to `main` and pull requests.
+- **Build PC apps** (`build-pc.yml`): runs on pushes to `main`, version tags (`v*`) and manual runs from **Actions → Build PC apps → Run workflow**.
+- **Web artifact**: download `concert-app-web` from the workflow run's Artifacts section. It contains the static site files.
+- **Live website**: pushes to `main` also deploy the web app to GitHub Pages. Enable **Settings → Pages → Build and deployment → Source: GitHub Actions** once in the repository. The deployment URL is shown in the workflow run.
+- **Windows installer**: download `concert-app-windows` from the workflow run's Artifacts section. Run `Concert-App-Setup-...-x64.exe` on Windows to install the desktop app.
 
-The `.aab` (`android-aab`) is for Google Play: upload it in the Play Console (create the app, set the package id from `src/constants/brand.ts`). The first production build asks EAS to create a signing keystore; run `eas build -p android --profile production` once locally to let it do that interactively, or let EAS manage credentials.
-
-### iOS
-Requires a paid Apple Developer account.
-1. Set your bundle id in `src/constants/brand.ts`.
-2. Run once locally and answer the credential prompts: `eas build --platform ios --profile production` (EAS creates certificates/profiles).
-3. For installs on test devices use the `preview` profile after `eas device:create` registers them (ad hoc), or distribute through TestFlight (`eas submit -p ios`).
-4. After that, *Actions → Build iOS → Run workflow* repeats the build non-interactively. An `.ipa` can't be sideloaded like an APK, hence no artifact download.
+The installer is built on a Windows GitHub runner. The web app is exported separately on Linux. Both use the same source and the same Supabase environment variables.
 
 ---
 
 ## 8. Renaming the app and bundle ids
-Edit `src/constants/brand.ts`:
+Edit `src/constants/brand.json`:
 ```ts
 name: "ConcertApp",                 // shown under the icon and in headers
-slug: "concertapp",                 // EAS/Expo slug
+slug: "concertapp",                 // Expo slug
 scheme: "concertapp",               // deep-link scheme
 androidPackage: "com.example.concertapp",
 iosBundleId: "com.example.concertapp",
@@ -198,5 +190,5 @@ Replace the placeholder icons in `assets/` (`scripts/make-assets.py` generated n
 ## 9. Troubleshooting
 - **"Setup needed" on every screen**: the app has no Supabase URL/key, or the `api` function isn't deployed / has no `TICKETMASTER_API_KEY`.
 - **Empty results for a country**: provider coverage differs per country. An empty state is the honest answer.
-- **Push registration fails**: needs a real device, an account, and a real `EAS_PROJECT_ID`.
+- **Notifications or native map are missing on PC**: these existing integrations use native mobile modules; they are not included in the PC targets.
 - **Type or lint errors on first CI run**: run `npx expo install --fix`, then `npm run typecheck` locally and fix what the installed versions flag.

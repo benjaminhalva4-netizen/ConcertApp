@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { createElement, useEffect, useMemo, useState } from "react";
 import { FlatList, Modal, Platform, Pressable, TextInput, View } from "react-native";
-import DateTimePicker from "@react-native-community/datetimepicker";
+// The native picker does not exist in browsers, so it is only loaded on phones.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const DateTimePicker: typeof import("@react-native-community/datetimepicker").default =
+  Platform.OS === "web" ? ((() => null) as never) : require("@react-native-community/datetimepicker").default;
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fonts } from "@/theme";
@@ -89,6 +92,21 @@ export function DateField({ label, value, onChange, min }: { label: string; valu
     setShow(false);
     if (d) onChange(toLocalDateString(d));
   };
+  if (Platform.OS === "web") {
+    return (
+      <View style={{ flex: 1, gap: 6 }}>
+        <AppText variant="caption" dim>{label}</AppText>
+        {createElement("input", {
+          type: "date",
+          value: value ?? "",
+          min,
+          "aria-label": label,
+          onChange: (e: { target: { value: string } }) => onChange(e.target.value || undefined),
+          style: { height: 44, borderRadius: 14, border: `1px solid ${colors.border}`, background: colors.glass, color: colors.text, padding: "0 12px", fontFamily: "inherit", colorScheme: "dark" },
+        })}
+      </View>
+    );
+  }
   return (
     <View style={{ flex: 1, gap: 6 }}>
       <AppText variant="caption" dim>{label}</AppText>

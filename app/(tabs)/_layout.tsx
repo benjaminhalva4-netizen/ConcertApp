@@ -31,8 +31,8 @@ function GlassTabBar({ state, descriptors, navigation }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const accent = useAccent();
   return (
-    <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, bottom: insets.bottom + 10 }}>
-      <GlassCard padded={false} radius={34} intensity={55} style={{ shadowColor: accent.a, shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 10 }}>
+    <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, bottom: insets.bottom + 10, alignItems: "center" }}>
+      <GlassCard padded={false} radius={34} intensity={55} style={{ width: "100%", maxWidth: 560, shadowColor: accent.a, shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 10 }}>
         <View style={{ height: TAB_BAR_HEIGHT - 8, flexDirection: "row", alignItems: "center", paddingHorizontal: 6 }} accessibilityRole="tablist">
           {state.routes.map((route, i) => {
             const focused = state.index === i;

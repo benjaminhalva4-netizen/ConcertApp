@@ -29,6 +29,7 @@ export const nl: Record<TKey, string> = {
   "explore.emptyTitle": "Geen concerten gevonden", "explore.emptyMessage": "Probeer een andere periode, ander genre of andere locatie.",
   "continent.Europe": "Europa", "continent.North America": "Noord-Amerika", "continent.South America": "Zuid-Amerika", "continent.Asia": "Azië", "continent.Oceania": "Oceanië", "continent.Africa": "Afrika",
   "map.emptyTitle": "Niets om op de kaart te tonen", "map.empty": "Geen van deze concerten heeft een locatie.",
+  "map.webTitle": "Kaart zit in de mobiele app", "map.web": "De kaartweergave werkt in de Android- en iOS-app. Gebruik in de browser de lijstweergave.",
   "map.needsKeyTitle": "Kaart heeft een sleutel nodig", "map.needsKey": "Stel GOOGLE_MAPS_API_KEY in voor de build om de Android-kaart te activeren (zie README).",
 
   "filters.title": "Filters", "filters.reset": "Herstellen", "filters.apply": "Filters toepassen", "filters.any": "Alle", "filters.clearAll": "Alles wissen", "filters.remove": "Filter verwijderen",

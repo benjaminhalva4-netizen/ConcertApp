@@ -1,8 +1,8 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
-import { BRAND } from "./src/constants/brand";
+// Plain JSON via require: Expo evaluates this file with Node directly, which cannot resolve TypeScript imports.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const BRAND: { name: string; slug: string; scheme: string; androidPackage: string; iosBundleId: string } = require("./src/constants/brand.json");
 
-// Run `eas init`, then put the printed project id in EAS_PROJECT_ID (env) or replace it here.
-const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? "REPLACE_WITH_EAS_PROJECT_ID";
 const BG = "#07060D";
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
@@ -27,6 +27,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ? { config: { googleMaps: { apiKey: process.env.GOOGLE_MAPS_API_KEY } } }
       : {}),
   },
+  web: { bundler: "metro", output: "single", favicon: "./assets/favicon.png", backgroundColor: BG },
+  // Set EXPO_BASE_URL to the GitHub Pages repository path during CI deployment.
+  experiments: { baseUrl: process.env.EXPO_BASE_URL ?? "/" },
   plugins: [
     "expo-router",
     "expo-secure-store",
@@ -36,5 +39,5 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ["expo-notifications", { icon: "./assets/notification-icon.png", color: "#8B5CF6" }],
     ["expo-image-picker", { photosPermission: `Allow ${BRAND.name} to access your photos to set a profile picture.` }],
   ],
-  extra: { eas: { projectId: EAS_PROJECT_ID }, hasMapsKey: Boolean(process.env.GOOGLE_MAPS_API_KEY) },
+  extra: { hasMapsKey: Boolean(process.env.GOOGLE_MAPS_API_KEY) },
 });
