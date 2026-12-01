@@ -1,0 +1,96 @@
+name: Build Android (APK / AAB)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "What to build"
+        type: choice
+        default: apk
+        options: [apk, aab, both]
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test -- --ci
+
+  apk:
+    needs: checks
+    if: github.event_name == 'push' || inputs.target == 'apk' || inputs.target == 'both'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Require EXPO_TOKEN
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then echo "::error::Add the EXPO_TOKEN repository secret."; exit 1; fi
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Build APK on EAS (preview profile)
+        run: eas build --platform android --profile preview --non-interactive --wait --json > build.json
+      - name: Download the APK
+        run: |
+          URL=$(jq -r '.[0].artifacts.buildUrl' build.json)
+          if [ -z "$URL" ] || [ "$URL" = "null" ]; then echo "::error::EAS finished without an artifact URL"; cat build.json; exit 1; fi
+          curl -fL "$URL" -o app-preview.apk
+          ls -lh app-preview.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: app-preview.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  aab:
+    needs: checks
+    if: github.event_name == 'push' || inputs.target == 'aab' || inputs.target == 'both'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Require EXPO_TOKEN
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then echo "::error::Add the EXPO_TOKEN repository secret."; exit 1; fi
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Build AAB on EAS (production profile)
+        run: eas build --platform android --profile production --non-interactive --wait --json > build.json
+      - name: Download the AAB
+        run: |
+          URL=$(jq -r '.[0].artifacts.buildUrl' build.json)
+          if [ -z "$URL" ] || [ "$URL" = "null" ]; then echo "::error::EAS finished without an artifact URL"; cat build.json; exit 1; fi
+          curl -fL "$URL" -o app-release.aab
+          ls -lh app-release.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-aab
+          path: app-release.aab
+          if-no-files-found: error
+          retention-days: 30
