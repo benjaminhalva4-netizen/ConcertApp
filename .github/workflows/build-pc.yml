@@ -65,7 +65,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Build Windows application
-        run: npm run desktop:dist
+        run: npm run desktop:dist -- --publish never
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
